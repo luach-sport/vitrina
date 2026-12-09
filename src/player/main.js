@@ -28,6 +28,7 @@ const el = {
   root: $('#root'), stage: $('#stage'), banner: $('#banner'), clock: $('#clock'), empty: $('#empty'),
   off: $('#off'), pair: $('#pairing'), corner: $('#corner'), toast: $('#toast'), toolbar: $('#toolbar'), sound: $('#sound')
 };
+let unsubs = [];
 let api = null, sid = null, screen = null, items = [], settings = withDefaults(load('settings'));
 let mode = 'boot', ownersCount = 0, pairUntil = 0, shownCode = '', offNow = null, lastCmd = load('lastCmd', 0);
 
@@ -144,16 +145,26 @@ function onItems(list, fromServer) {
 }
 
 async function newScreen() {
+  unsubs.forEach((u) => u()); unsubs = [];
+  screen = null; items = []; ownersCount = 0; pl.setItems([]);
   sid = rid();
   await api.createScreen(sid, { settings: { ...DEFAULT_SETTINGS, lang: getLang() }, created: Date.now(), status: {} });
   save('sid', sid);
   watch();
 }
 
-let unsubs = [];
 function watch() {
   unsubs.forEach((u) => u());
-  unsubs = [api.watchScreen(sid, onScreen, (e) => console.warn('screen', e)), api.watchItems(sid, onItems, (e) => console.warn('items', e))];
+  const mine = sid;
+  unsubs = [
+    api.watchScreen(sid, onScreen, (e) => {
+      console.warn('screen', e);
+      // The screen doesn't exist in the cloud (deleted from the phone, or left over from demo mode):
+      // the rules then refuse to read it, so start over with a new screen and a new pairing code.
+      if (e && e.code === 'permission-denied' && mine === sid) { save('items', []); newScreen(); }
+    }),
+    api.watchItems(sid, onItems, (e) => console.warn('items', e))
+  ];
 }
 
 function heartbeat() {

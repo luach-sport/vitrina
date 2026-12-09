@@ -11,13 +11,13 @@ const errors = [];
 const watch = (p, n) => { p.on('pageerror', (e) => errors.push(n + ': ' + e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(n + ' console: ' + m.text())); };
 const tv = await ctx.newPage(); watch(tv, 'tv');
 await tv.setViewportSize({ width: 1280, height: 720 });
-await tv.goto(BASE + 'tv/');
+await tv.goto(BASE + 'tv/?demo');
 await tv.waitForFunction(() => /\d{3} \d{3}/.test((document.querySelector('.pair-code') || {}).textContent || ''));
 const code = (await tv.textContent('.pair-code')).replace(/\D/g, '');
 
 const phone = await ctx.newPage(); watch(phone, 'phone');
 await phone.setViewportSize({ width: 390, height: 844 });
-await phone.goto(BASE + '#connect=' + code);            // as if the QR code was scanned
+await phone.goto(BASE + '?demo#connect=' + code);            // as if the QR code was scanned
 await phone.waitForSelector('.big-check', { timeout: 15000 });
 await phone.click('button:has-text("שמירה")');
 await phone.waitForSelector('.tabs');
@@ -80,12 +80,12 @@ const ctx2 = await browser.newContext({ locale: 'es-ES' });
 // a second phone in demo mode has to share storage with the screen, so use another tab path instead
 const phone2 = await ctx.newPage(); watch(phone2, 'phone2');
 await phone2.setViewportSize({ width: 390, height: 844 });
-await phone2.goto(BASE + 'index.html#/connect/' + code2);
+await phone2.goto(BASE + 'index.html?demo#/connect/' + code2);
 await phone2.waitForSelector('.big-check', { timeout: 15000 });
 await tv.waitForSelector('#corner', { state: 'hidden', timeout: 10000 });
 console.log('second phone connected, corner code gone');
 await phone2.evaluate(() => { localStorage.setItem('vt.appLang', '"es"'); });
-await phone2.goto(BASE + 'index.html#/s/' + sid + '/settings');
+await phone2.goto(BASE + 'index.html?demo#/s/' + sid + '/settings');
 await phone2.waitForSelector('.group');
 await phone2.screenshot({ path: OUT + '17-phone2-spanish.png' });
 

@@ -3,11 +3,13 @@
 import { isFirebaseConfigured } from '../config/firebase-config.js';
 
 let api = null;
-export const isDemo = () => !isFirebaseConfigured;
+// "?demo" in the address forces demo mode (used by the browser tests).
+const forced = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
+export const isDemo = () => forced || !isFirebaseConfigured;
 
 export async function backend() {
   if (api) return api;
-  api = isFirebaseConfigured ? await import('./firebase.js') : await import('./local.js');
+  api = isDemo() ? await import('./local.js') : await import('./firebase.js');
   await api.init();
   return api;
 }
