@@ -13,7 +13,8 @@
 ## הענן
 - `src/backend/firebase.js` – Firebase בתוכנית Spark החינמית: Anonymous Auth + Firestore בלבד. בלי Storage ובלי Functions.
 - `src/backend/local.js` – "ענן הדגמה" באותו דפדפן (localStorage) עם אותן פונקציות. נבחר אוטומטית כש-`src/config/firebase-config.js` ריק.
-- נתונים: `screens/{sid}` (settings, owners, playerUid, status, pairCode, cmd), `screens/{sid}/items/{iid}`, `screens/{sid}/chunks/{iid}_{n}` (קבצים מהטלפון בחתיכות של 900KB), `codes/{code}` → `{ sid, exp }`.
+- הפרויקט: `my-internal-chat`, **משותף עם חיברתי** (לשונית "מרחוק", אוספים `chibarti_*`). כל האוספים של Vitrina מתחילים ב-`vitrina_`. `firestore.rules` כאן הוא הקובץ המלא של הפרויקט (שני החלקים), וזה מה שמודבק בקונסול. אם משנים את החלק של חיברתי, צריך לעדכן גם כאן וגם ב-`chibarti/firebase/firestore.rules`.
+- נתונים: `vitrina_screens/{sid}` (settings, owners, playerUid, status, pairCode, cmd), `vitrina_screens/{sid}/items/{iid}`, `vitrina_screens/{sid}/chunks/{iid}_{n}` (קבצים מהטלפון בחתיכות של 900KB), `vitrina_codes/{code}` → `{ sid, exp }`.
 - חיבור טלפון: המסך יוצר קוד 6 ספרות (15 דקות), הטלפון מוסיף את עצמו ל-owners רק עם הקוד הנכון (נבדק בכללים).
 - קבצים שנוספו במחשב נשארים רק במחשב (IndexedDB); לענן עולה רק תמונה ממוזערת.
 - **כל שינוי במבנה הנתונים: לעדכן יחד את `firestore.rules`, `tests/rules/`, שני ה-backends, ולפרסם את הכללים בקונסולה.**

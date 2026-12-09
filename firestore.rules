@@ -1,18 +1,59 @@
 rules_version = '2';
-// Vitrina security rules.
-// Everyone signs in anonymously. A screen (the shop computer) creates its own document and is its "player".
-// A phone becomes an owner only by typing the screen's current 6-digit code (valid for a few minutes).
-// Owners and the player may read and change the screen's content; nobody else can see or touch it.
+
+// Firestore rules of the Firebase project "my-internal-chat" – the WHOLE file as pasted in the console.
+// The project is shared by two apps, and each one sees only its own collections:
+//   • חיברתי (the "מרחוק" tab): chibarti_codes, chibarti_allow, chibarti_inbox – copied as is from
+//     luach-sport/chibarti/firebase/firestore.rules (keep both copies the same).
+//   • Vitrina: vitrina_screens (+ items, chunks), vitrina_codes.
+// Everything else in the project (an old chat test from March 2026) stays closed.
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
-    function screen(sid) { return get(/databases/$(database)/documents/screens/$(sid)).data; }
-    function isOwnerOf(sid) { return signedIn() && me() in screen(sid).owners; }
-    function isPlayerOf(sid) { return signedIn() && screen(sid).playerUid == me(); }
+
+    // ───────────── חיברתי ─────────────
+
+    // A phone's permanent code → its account and public key. Read one by its code; never list them.
+    match /chibarti_codes/{code} {
+      function good() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'name', 'pub', 'ts']) && d.uid == me()
+          && d.name is string && d.name.size() <= 60 && d.pub is string && d.pub.size() <= 200;
+      }
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && code.matches('^[0-9]{8}$') && good();
+      allow update: if signedIn() && resource.data.uid == me() && good();
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // Who I agreed to hear from. Only I write and read my own list.
+    match /chibarti_allow/{owner}/from/{other} {
+      allow read, write: if signedIn() && me() == owner;
+    }
+
+    // My mailbox. Only I read and delete it. Anyone may leave a connection request;
+    // anything else only someone I allowed. Notes are never changed after they're written.
+    match /chibarti_inbox/{owner}/m/{id} {
+      allow read, delete: if signedIn() && me() == owner;
+      allow update: if false;
+      allow create: if signedIn() && request.resource.data.from == me()
+        && request.resource.data.keys().hasOnly(['from', 't', 'ts', 'n', 'k', 'code', 'iv', 'c', 'ids'])
+        && (request.resource.data.t == 'req'
+            || exists(/databases/$(database)/documents/chibarti_allow/$(owner)/from/$(me())));
+    }
+
+    // ───────────── Vitrina ─────────────
+    // A shop computer creates its own screen and is its "player". A phone becomes an owner only by typing
+    // the screen's current 6-digit code. Owners and the player read and change the screen's content; nobody else.
+
+    function vtScreen(sid) { return get(/databases/$(database)/documents/vitrina_screens/$(sid)).data; }
+    function isOwnerOf(sid) { return signedIn() && me() in vtScreen(sid).owners; }
+    function isPlayerOf(sid) { return signedIn() && vtScreen(sid).playerUid == me(); }
     function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
 
-    match /screens/{sid} {
+    match /vitrina_screens/{sid} {
       allow read: if signedIn() && (me() in resource.data.owners || resource.data.playerUid == me());
 
       // A new shop computer registers itself, with no owners yet.
@@ -48,7 +89,7 @@ service cloud.firestore {
     }
 
     // Pairing codes: anyone signed in can look up one code (not list them); only the screen that owns it writes it.
-    match /codes/{code} {
+    match /vitrina_codes/{code} {
       allow get: if signedIn();
       allow create: if signedIn() && isPlayerOf(request.resource.data.sid)
         && request.resource.data.keys().hasOnly(['sid', 'exp']);

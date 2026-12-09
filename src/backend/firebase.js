@@ -1,6 +1,6 @@
 // Firebase (free Spark plan): anonymous sign-in + Firestore. No Storage, no Functions.
-// Data: screens/{sid} (settings, owners, status), screens/{sid}/items/{iid}, screens/{sid}/chunks/{iid_n},
-// codes/{code} → { sid, exp } for pairing a phone with a screen.
+// Data (all prefixed vitrina_ because the project is shared): vitrina_screens/{sid} (settings, owners, status), vitrina_screens/{sid}/items/{iid}, vitrina_screens/{sid}/chunks/{iid_n},
+// vitrina_codes/{code} → { sid, exp } for pairing a phone with a screen.
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import {
@@ -10,6 +10,7 @@ import {
 import { firebaseConfig } from '../config/firebase-config.js';
 
 let auth, db, uid = null;
+const SCREENS = 'vitrina_screens', CODES = 'vitrina_codes';
 
 export async function init() {
   const app = initializeApp(firebaseConfig);
@@ -27,15 +28,15 @@ export async function init() {
 }
 export const myUid = () => uid;
 
-const sdoc = (sid) => doc(db, 'screens', sid);
-const items = (sid) => collection(db, 'screens', sid, 'items');
+const sdoc = (sid) => doc(db, SCREENS, sid);
+const items = (sid) => collection(db, SCREENS, sid, 'items');
 const withId = (d) => ({ id: d.id, ...d.data() });
 
 export function watchScreen(sid, cb, onErr) {
   return onSnapshot(sdoc(sid), (d) => cb(d.exists() ? withId(d) : null, !d.metadata.fromCache), (e) => onErr && onErr(e));
 }
 export function watchMyScreens(cb, onErr) {
-  return onSnapshot(query(collection(db, 'screens'), where('owners', 'array-contains', uid)),
+  return onSnapshot(query(collection(db, SCREENS), where('owners', 'array-contains', uid)),
     (q) => cb(q.docs.map(withId)), (e) => onErr && onErr(e));
 }
 export async function createScreen(sid, data) { await setDoc(sdoc(sid), { ...data, owners: [], playerUid: uid }); }
@@ -43,11 +44,11 @@ export const updateScreen = (sid, patch) => updateDoc(sdoc(sid), patch);
 export async function deleteScreen(sid) { await deleteDoc(sdoc(sid)); }
 
 export async function getCode(code) {
-  const d = await getDoc(doc(db, 'codes', code));
+  const d = await getDoc(doc(db, CODES, code));
   return d.exists() ? d.data() : null;
 }
-export async function setCode(code, sid, exp) { await setDoc(doc(db, 'codes', code), { sid, exp }); }
-export async function delCode(code) { try { await deleteDoc(doc(db, 'codes', code)); } catch (e) { /* already gone */ } }
+export async function setCode(code, sid, exp) { await setDoc(doc(db, CODES, code), { sid, exp }); }
+export async function delCode(code) { try { await deleteDoc(doc(db, CODES, code)); } catch (e) { /* already gone */ } }
 export const claimScreen = (sid, code) => updateDoc(sdoc(sid), { owners: arrayUnion(uid), claim: code });
 export const leaveScreen = (sid) => updateDoc(sdoc(sid), { owners: arrayRemove(uid) });
 
@@ -67,23 +68,23 @@ export async function updateItems(sid, list) {
 export async function deleteItem(sid, iid, parts) {
   const b = writeBatch(db);
   b.delete(doc(items(sid), iid));
-  for (let i = 0; i < (parts || 0); i++) b.delete(doc(db, 'screens', sid, 'chunks', iid + '_' + i));
+  for (let i = 0; i < (parts || 0); i++) b.delete(doc(db, SCREENS, sid, 'chunks', iid + '_' + i));
   await b.commit();
 }
 
 // File pieces (a phone photo or a short video), each up to ~900 KB.
 export async function putChunk(sid, iid, i, bytes) {
-  await setDoc(doc(db, 'screens', sid, 'chunks', iid + '_' + i), { d: Bytes.fromUint8Array(bytes) });
+  await setDoc(doc(db, SCREENS, sid, 'chunks', iid + '_' + i), { d: Bytes.fromUint8Array(bytes) });
 }
 export async function getChunk(sid, iid, i) {
-  const d = await getDoc(doc(db, 'screens', sid, 'chunks', iid + '_' + i));
+  const d = await getDoc(doc(db, SCREENS, sid, 'chunks', iid + '_' + i));
   if (!d.exists()) throw new Error('missing-chunk');
   return d.data().d.toUint8Array();
 }
 // When a whole screen is removed, its items and pieces go too.
 export async function wipeScreen(sid) {
   for (const sub of ['items', 'chunks']) {
-    const q = await getDocs(collection(db, 'screens', sid, sub));
+    const q = await getDocs(collection(db, SCREENS, sid, sub));
     const docs = q.docs;
     for (let i = 0; i < docs.length; i += 400) {
       const b = writeBatch(db);
