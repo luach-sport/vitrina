@@ -1,10 +1,12 @@
 rules_version = '2';
 
 // Firestore rules of the Firebase project "my-internal-chat" – the WHOLE file as pasted in the console.
-// The project is shared by two apps, and each one sees only its own collections:
+// The project is shared by three apps, and each one sees only its own collections:
 //   • חיברתי (the "מרחוק" tab): chibarti_codes, chibarti_allow, chibarti_inbox – copied as is from
 //     luach-sport/chibarti/firebase/firestore.rules (keep both copies the same).
 //   • Vitrina: vitrina_screens (+ items, chunks), vitrina_codes.
+//   • מעקב נציגים (luach-sport/nezigim): nezigim_boards/{secret key}/reps|moves|settings.
+// Copies of this whole file live in luach-sport/vitrina and luach-sport/nezigim (keep them the same).
 // Everything else in the project (an old chat test from March 2026) stays closed.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -94,6 +96,14 @@ service cloud.firestore {
       allow create: if signedIn() && isPlayerOf(request.resource.data.sid)
         && request.resource.data.keys().hasOnly(['sid', 'exp']);
       allow update, delete: if signedIn() && isPlayerOf(resource.data.sid);
+    }
+
+    // ───────────── מעקב נציגים ─────────────
+    // No accounts: each board sits under a long secret key that exists only in its private link.
+    // Knowing the key opens that board; boards can't be listed, so without the link nothing is reachable.
+    match /nezigim_boards/{key}/{col}/{id} {
+      allow read, write: if key.size() >= 24 && key.size() <= 80
+        && col in ['reps', 'moves', 'settings'];
     }
   }
 }
