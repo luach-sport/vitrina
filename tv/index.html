@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vitrina · מסך</title>
+  <link rel="icon" href="../icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#000000">
+</head>
+<body class="tv">
+  <div id="root">
+    <div id="stage"></div>
+    <div id="empty" class="empty" hidden><h2></h2><p></p></div>
+    <div id="banner" class="banner" hidden></div>
+    <div id="clock" class="clock" hidden></div>
+    <div id="off" class="off" hidden></div>
+    <div id="corner" class="corner" hidden></div>
+    <div id="pairing" class="pairing" hidden></div>
+    <div id="toolbar" class="toolbar"></div>
+    <button id="sound" class="sound" hidden></button>
+    <div id="toast" class="toast" hidden></div>
+    <div class="dropzone"></div>
+  </div>
+  <script type="module" src="../src/player/main.js"></script>
+</body>
+</html>

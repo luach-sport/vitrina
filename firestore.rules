@@ -1,0 +1,58 @@
+rules_version = '2';
+// Vitrina security rules.
+// Everyone signs in anonymously. A screen (the shop computer) creates its own document and is its "player".
+// A phone becomes an owner only by typing the screen's current 6-digit code (valid for a few minutes).
+// Owners and the player may read and change the screen's content; nobody else can see or touch it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function screen(sid) { return get(/databases/$(database)/documents/screens/$(sid)).data; }
+    function isOwnerOf(sid) { return signedIn() && me() in screen(sid).owners; }
+    function isPlayerOf(sid) { return signedIn() && screen(sid).playerUid == me(); }
+    function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    match /screens/{sid} {
+      allow read: if signedIn() && (me() in resource.data.owners || resource.data.playerUid == me());
+
+      // A new shop computer registers itself, with no owners yet.
+      allow create: if signedIn()
+        && request.resource.data.playerUid == me()
+        && request.resource.data.owners == []
+        && request.resource.data.keys().hasOnly(['playerUid', 'owners', 'settings', 'created', 'status']);
+
+      allow update: if signedIn() && (
+        // owners: anything except who the player is
+        (me() in resource.data.owners && request.resource.data.playerUid == resource.data.playerUid)
+        // the player: its status, its pairing code and its own settings language (chosen on the connect screen)
+        || (resource.data.playerUid == me() && changedOnly(['status', 'pairCode', 'pairExp', 'settings'])
+            && request.resource.data.settings.diff(resource.data.settings).affectedKeys().hasOnly(['lang']))
+        || (resource.data.playerUid == me() && changedOnly(['status', 'pairCode', 'pairExp']))
+        // a new phone: adds only itself, and only with the screen's valid code
+        || (!(me() in resource.data.owners)
+            && resource.data.pairCode is string
+            && request.resource.data.claim == resource.data.pairCode
+            && resource.data.pairExp > request.time.toMillis()
+            && request.resource.data.owners == resource.data.owners.concat([me()])
+            && changedOnly(['owners', 'claim']))
+      );
+
+      allow delete: if signedIn() && me() in resource.data.owners;
+
+      match /items/{iid} {
+        allow read, write: if isOwnerOf(sid) || isPlayerOf(sid);
+      }
+      match /chunks/{cid} {
+        allow read, write: if isOwnerOf(sid) || isPlayerOf(sid);
+      }
+    }
+
+    // Pairing codes: anyone signed in can look up one code (not list them); only the screen that owns it writes it.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && isPlayerOf(request.resource.data.sid)
+        && request.resource.data.keys().hasOnly(['sid', 'exp']);
+      allow update, delete: if signedIn() && isPlayerOf(resource.data.sid);
+    }
+  }
+}

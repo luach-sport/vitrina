@@ -1,0 +1,147 @@
+name: בדיקות, אתר ו-APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'CLAUDE.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_VERSION: '1.0'
+
+jobs:
+  # 1) Tests: logic + security rules against the Firebase emulator
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --no-audit --no-fund
+      - name: Unit tests
+        run: npm test
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+      - name: Security rules tests (Firebase emulator)
+        run: npm run test:rules
+
+  # 2) Website: the phone web app + the shop screen (luach-sport.github.io/vitrina/ and /tv/)
+  site:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Build
+        env:
+          VITE_APP_VERSION: ${{ env.APP_VERSION }}
+          VITE_BUILD: ${{ github.run_number }}
+        run: |
+          npm run build
+          echo "{\"version\":\"${APP_VERSION}\",\"build\":${GITHUB_RUN_NUMBER}}" > dist/version.json
+          touch dist/.nojekyll
+      - name: Publish to the gh-pages branch
+        run: |
+          cd dist
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "אתר: גרסה ${APP_VERSION} (בנייה ${GITHUB_RUN_NUMBER})"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      - name: Turn on GitHub Pages (first time only)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1 && { echo "Pages already on"; exit 0; }
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages" -f "source[branch]=gh-pages" -f "source[path]=/" && echo "Pages turned on"
+
+  # 3) Android app: web app → Android project → signed APK → Release
+  apk:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --no-audit --no-fund
+      - name: Build web app
+        env:
+          VITE_APP_VERSION: ${{ env.APP_VERSION }}
+          VITE_BUILD: ${{ github.run_number }}
+        run: npm run build
+      - name: Create Android project
+        run: npx cap add android
+      - name: Customize Android project
+        run: bash scripts/patch-android.sh
+      - name: Sync web app into Android
+        run: npx cap sync android
+      - name: Signing key
+        id: key
+        env:
+          VITRINA_KEY_PASS: ${{ secrets.VITRINA_KEY_PASS }}
+        run: |
+          if [ -z "$VITRINA_KEY_PASS" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secret VITRINA_KEY_PASS is missing, building a test APK only"
+          else
+            cp signing/release.jks android/app/release.jks
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build APK
+        working-directory: android
+        env:
+          VITRINA_KEY_PASS: ${{ secrets.VITRINA_KEY_PASS }}
+          SIGNED: ${{ steps.key.outputs.signed }}
+        run: |
+          chmod +x gradlew
+          if [ "$SIGNED" = "true" ]; then
+            ./gradlew assembleRelease --no-daemon --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk ../vitrina.apk
+          else
+            ./gradlew assembleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk ../vitrina.apk
+          fi
+      - name: Verify APK
+        run: |
+          ls -la vitrina.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs vitrina.apk | head -4 || true
+          "$BT/aapt" dump badging vitrina.apk 2>/dev/null | grep -E "package|sdkVersion|targetSdk|application-label" | head -5 || true
+      - name: Publish release
+        if: steps.key.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${APP_VERSION}-build${GITHUB_RUN_NUMBER}"
+          WHATS_NEW=""
+          if [ -f release-notes.txt ]; then WHATS_NEW=$'\n\nמה חדש:\n'"$(sed 's/^/• /' release-notes.txt)"; fi
+          NOTES=$'Vitrina – מסך הפרסומות של החנות, בשליטה מהטלפון. גרסה '"${APP_VERSION}"$' (בנייה '"${GITHUB_RUN_NUMBER}"$')'"${WHATS_NEW}"$'\n\nלהתקנה: מורידים את vitrina.apk בטלפון ופותחים. בהתקנה הראשונה מאשרים "התקנה ממקור לא ידוע".\nהמסך בחנות: https://luach-sport.github.io/vitrina/tv/'
+          gh release create "$TAG" vitrina.apk --title "Vitrina ${APP_VERSION} (בנייה ${GITHUB_RUN_NUMBER})" --notes "$NOTES" --latest
+      - name: Keep the test APK
+        if: steps.key.outputs.signed != 'true'
+        uses: actions/upload-artifact@v4
+        with: { name: vitrina-test-apk, path: vitrina.apk }

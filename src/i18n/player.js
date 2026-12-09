@@ -1,0 +1,23 @@
+export const PLAYER = {
+  pTitle: ['המסך מוכן לחיבור', 'This screen is ready to connect', 'Esta pantalla está lista para conectar'],
+  pStep1: ['פותחים את Vitrina בטלפון', 'Open Vitrina on your phone', 'Abre Vitrina en tu teléfono'],
+  pStep2: ['לוחצים "חיבור מסך"', 'Tap "Connect a screen"', 'Toca "Conectar pantalla"'],
+  pStep3: ['מקלידים את הקוד:', 'Type this code:', 'Escribe este código:'],
+  pValid: ['הקוד מתחלף כל {n} דקות', 'The code changes every {n} minutes', 'El código cambia cada {n} minutos'],
+  pGetApp: ['להורדת האפליקציה:', 'Get the app:', 'Descarga la app:'],
+  pConnecting: ['מתחבר…', 'Connecting…', 'Conectando…'],
+  pOffline: ['אין אינטרנט, מציג את מה שכבר שמור', 'No internet, showing what is already saved', 'Sin internet, mostrando lo guardado'],
+  pEmpty: ['עדיין אין תוכן להצגה', 'Nothing to show yet', 'Aún no hay contenido'],
+  pEmptyHint: ['מוסיפים תמונות וסרטונים מהטלפון, או מהמחשב הזה (מזיזים את העכבר)', 'Add pictures and videos from the phone, or from this computer (move the mouse)', 'Añade imágenes y videos desde el teléfono, o desde esta computadora (mueve el ratón)'],
+  pAddFiles: ['הוספת קבצים מהמחשב', 'Add files from this computer', 'Añadir archivos de esta computadora'],
+  pPairPhone: ['חיבור טלפון נוסף', 'Connect another phone', 'Conectar otro teléfono'],
+  pFullscreen: ['מסך מלא', 'Full screen', 'Pantalla completa'],
+  pSound: ['להפעלת הקול לוחצים כאן', 'Click here to turn on sound', 'Haz clic aquí para activar el sonido'],
+  pAdded: ['נוספו {n} קבצים', '{n} files added', '{n} archivos añadidos'],
+  pAdding: ['מוסיף {n}…', 'Adding {n}…', 'Añadiendo {n}…'],
+  pDownloading: ['מוריד תוכן מהטלפון ({n})…', 'Downloading from the phone ({n})…', 'Descargando del teléfono ({n})…'],
+  pCodeCorner: ['קוד לחיבור טלפון:', 'Code to connect a phone:', 'Código para conectar un teléfono:'],
+  pDropHere: ['משחררים כאן כדי להוסיף', 'Drop here to add', 'Suelta aquí para añadir'],
+  pLocalFile: ['מהמחשב בחנות', 'From the shop computer', 'Desde la computadora de la tienda'],
+  pNeedCloud: ['אין חיבור לענן, אי אפשר להוסיף כרגע', 'No cloud connection, can’t add right now', 'Sin conexión a la nube, no se puede añadir ahora']
+};

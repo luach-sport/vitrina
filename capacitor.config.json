@@ -1,0 +1,10 @@
+{
+  "appId": "com.luachsport.vitrina",
+  "appName": "Vitrina",
+  "webDir": "dist",
+  "backgroundColor": "#151a3d",
+  "android": {
+    "backgroundColor": "#151a3d",
+    "allowMixedContent": false
+  }
+}
