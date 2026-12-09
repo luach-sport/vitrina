@@ -32,5 +32,5 @@
 ## בנייה ופרסום
 - כל push ל-main: בדיקות → אתר ל-gh-pages → APK חתום → Release.
 - גרסה: `APP_VERSION` ב-`.github/workflows/build.yml`; "מה חדש" ב-`release-notes.txt`.
-- חתימה: `signing/release.jks` (alias `vitrina`), הסיסמה רק ב-Secret `VITRINA_KEY_PASS`.
+- חתימה: `signing/release.jks` (alias `vitrina`) נוצר אוטומטית בבנייה החתומה הראשונה מתוך ה-Secret `VITRINA_KEY_PASS`, שהמשתמש בחר בעצמו. הסיסמה לא עוברת דרך Claude ולא נשמרת בקוד.
 - פניות: אותו Apps Script של שאר האפליקציות, `app: 'vitrina'`. קרדיט "Developed by Itzko" בהגדרות האפליקציה.
