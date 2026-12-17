@@ -42,4 +42,5 @@
 - כל push ל-main: `build.yml` (בדיקות → APK חתום → Release) ו-`site.yml` (אפליקציה, מסך ואתר ההסבר ל-gh-pages).
 - גרסה: `APP_VERSION` ב-`.github/workflows/build.yml`; "מה חדש" ב-`release-notes.txt`.
 - חתימה: `signing/release.jks` (alias `vitrina`) נוצר אוטומטית בבנייה החתומה הראשונה מתוך ה-Secret `VITRINA_KEY_PASS`, שהמשתמש בחר בעצמו. הסיסמה לא עוברת דרך Claude ולא נשמרת בקוד.
+- עדכון מתוך האפליקציה (כמו Glow ו-MyCar): `@capgo/capacitor-updater`. בכל בנייה חתומה `scripts/make-update.mjs` אורז את `dist/` ל-`bundle.zip` וכותב `update.json` חתום במפתח של ה-APK (נגזר מ-`signing/release.jks` עם `VITRINA_KEY_PASS`). המפתח הציבורי נכנס לאפליקציה כ-`VITE_UPDATE_KEY`. `src/control/updates.js` בודק, מאמת, מוריד ומחליף; `src/control/update-ui.js` מציג. כששינוי נוגע בחלק של אנדרואיד (`nativeKey`), האפליקציה מציעה APK חדש במקום.
 - פניות: אותו Apps Script של שאר האפליקציות, `app: 'vitrina'`. קרדיט "Developed by Itzko" בהגדרות האפליקציה.

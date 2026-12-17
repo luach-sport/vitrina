@@ -16,7 +16,7 @@ import { connectView } from './views/connect.js';
 import { screenView } from './views/screen.js';
 import { appView } from './views/app.js';
 import { guideView } from './views/guide.js';
-import { checkUpdate, isNative } from './updates.js';
+import { checkUpdate, isNative, appReady } from './updates.js';
 import { flushOutbox } from './sheets/feedback.js';
 
 const view = document.getElementById('view');
@@ -47,7 +47,9 @@ async function boot() {
   flushOutbox();
   window.addEventListener('online', flushOutbox);
   if (isNative()) {
-    checkUpdate().then((u) => { if (u && !location.hash.replace(/^#\/?/, '')) go('', true); });
+    appReady();
+    checkUpdate();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
     App.addListener('backButton', () => {
       if (closeTopSheet()) return;
       if (location.hash.replace(/^#\/?/, '')) back(); else App.exitApp();

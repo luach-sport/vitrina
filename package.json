@@ -14,6 +14,7 @@
     "@capacitor/android": "^7.4.0",
     "@capacitor/app": "^7.1.0",
     "@capacitor/core": "^7.4.0",
+    "@capgo/capacitor-updater": "^7.53.0",
     "@hebcal/core": "^5.10.0",
     "firebase": "^11.10.0",
     "qrcode": "^1.5.4",

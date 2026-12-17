@@ -6,7 +6,8 @@ import { S, onScreens, liveState } from '../state.js';
 import { go } from '../router.js';
 import { icon } from '../icons.js';
 import { header } from './header.js';
-import { updateBanner } from '../updates.js';
+import { updateBanner } from '../update-ui.js';
+import { onUpdate } from '../updates.js';
 import { isDemo } from '../../backend/index.js';
 import { isFirebaseConfigured } from '../../config/firebase-config.js';
 import { load } from '../../core/store.js';
@@ -55,6 +56,7 @@ export function homeView(view) {
   };
   draw();
   const off = onScreens(draw);
+  const offUpd = onUpdate(draw);
   const tick = setInterval(draw, 60e3);
-  return { leave: () => { off(); clearInterval(tick); } };
+  return { leave: () => { off(); offUpd(); clearInterval(tick); } };
 }

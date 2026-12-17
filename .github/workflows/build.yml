@@ -7,6 +7,7 @@ on:
       - 'README.md'
       - 'CLAUDE.md'
       - 'docs/**'
+      - 'update.json'
   workflow_dispatch:
 
 permissions:
@@ -52,6 +53,20 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci --no-audit --no-fund
+      - name: Release key for in-app updates
+        env:
+          VITRINA_KEY_PASS: ${{ secrets.VITRINA_KEY_PASS }}
+        run: |
+          if [ -z "$VITRINA_KEY_PASS" ] || [ ! -f signing/release.jks ]; then echo "::warning::No release key yet, in-app updates are off in this build"; exit 0; fi
+          KD="$RUNNER_TEMP/update-key"; mkdir -p "$KD"; chmod 700 "$KD"
+          if ! openssl pkcs12 -in signing/release.jks -passin env:VITRINA_KEY_PASS -nocerts -nodes -out "$KD/p.pem" 2>/dev/null; then
+            openssl pkcs12 -legacy -in signing/release.jks -passin env:VITRINA_KEY_PASS -nocerts -nodes -out "$KD/p.pem"
+          fi
+          openssl pkey -in "$KD/p.pem" -out "$KD/key.pem"
+          rm -f "$KD/p.pem"
+          openssl pkey -in "$KD/key.pem" -pubout -out "$KD/pub.pem"
+          echo "UPDATE_KEY_DIR=$KD" >> "$GITHUB_ENV"
+          echo "VITE_UPDATE_KEY=$(UPDATE_KEY_DIR=$KD node scripts/update-key.mjs)" >> "$GITHUB_ENV"
       - name: Build web app
         env:
           VITE_APP_VERSION: ${{ env.APP_VERSION }}
@@ -108,6 +123,16 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/apksigner" verify --print-certs vitrina.apk | head -4 || true
           "$BT/aapt" dump badging vitrina.apk 2>/dev/null | grep -E "package|sdkVersion|targetSdk|application-label" | head -5 || true
+      - name: Build in-app update (signed)
+        if: steps.key.outputs.signed == 'true' && env.UPDATE_KEY_DIR != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export TAG="v${APP_VERSION}-build${GITHUB_RUN_NUMBER}"
+          mkdir -p "$RUNNER_TEMP/prev"
+          gh release download --pattern update.json --dir "$RUNNER_TEMP/prev" 2>/dev/null || echo "no earlier update.json"
+          PREV_UPDATE="$RUNNER_TEMP/prev/update.json" node scripts/make-update.mjs
+          rm -rf "$UPDATE_KEY_DIR"
       - name: Publish release
         if: steps.key.outputs.signed == 'true'
         env:
@@ -116,9 +141,22 @@ jobs:
           TAG="v${APP_VERSION}-build${GITHUB_RUN_NUMBER}"
           WHATS_NEW=""
           if [ -f release-notes.txt ]; then WHATS_NEW=$'\n\nמה חדש:\n'"$(sed 's/^/• /' release-notes.txt)"; fi
-          NOTES=$'Vitrina – מסך הפרסומות של החנות, בשליטה מהטלפון. גרסה '"${APP_VERSION}"$' (בנייה '"${GITHUB_RUN_NUMBER}"$')'"${WHATS_NEW}"$'\n\nלהתקנה: מורידים את vitrina.apk בטלפון ופותחים. בהתקנה הראשונה מאשרים "התקנה ממקור לא ידוע".\nהמסך בחנות: https://luach-sport.github.io/vitrina/tv/'
-          gh release create "$TAG" vitrina.apk --title "Vitrina ${APP_VERSION} (בנייה ${GITHUB_RUN_NUMBER})" --notes "$NOTES" --latest
+          NOTES=$'Vitrina – מסך הפרסומות של החנות, בשליטה מהטלפון. גרסה '"${APP_VERSION}"$' (בנייה '"${GITHUB_RUN_NUMBER}"$')'"${WHATS_NEW}"$'\n\nלהתקנה: מורידים את vitrina.apk בטלפון ופותחים. בהתקנה הראשונה מאשרים "התקנה ממקור לא ידוע".\nהעדכונים הבאים נכנסים מתוך האפליקציה.\nהמסך בחנות: https://luach-sport.github.io/vitrina/tv/'
+          ASSETS=(vitrina.apk)
+          if [ -f update-out/bundle.zip ] && [ -f update-out/update.json ]; then ASSETS+=(update-out/bundle.zip update-out/update.json); fi
+          gh release create "$TAG" "${ASSETS[@]}" --title "Vitrina ${APP_VERSION} (בנייה ${GITHUB_RUN_NUMBER})" --notes "$NOTES" --latest
       - name: Keep the test APK
         if: steps.key.outputs.signed != 'true'
         uses: actions/upload-artifact@v4
         with: { name: vitrina-test-apk, path: vitrina.apk }
+      - name: Point the repo at the new update (backup source for the app)
+        if: steps.key.outputs.signed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -f update-out/update.json ] || exit 0
+          SHA=$(gh api "repos/${GITHUB_REPOSITORY}/contents/update.json?ref=main" -q .sha 2>/dev/null || true)
+          ARGS=(-X PUT "repos/${GITHUB_REPOSITORY}/contents/update.json" -f message="גרסה זמינה לעדכון: ${APP_VERSION} (בנייה ${GITHUB_RUN_NUMBER}) [skip ci]" -f content="$(base64 -w0 update-out/update.json)" -f branch=main)
+          [ -n "$SHA" ] && ARGS+=(-f sha="$SHA")
+          gh api "${ARGS[@]}" -q '.commit.sha' || echo "::warning::could not publish update.json in the repo"

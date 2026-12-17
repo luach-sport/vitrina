@@ -8,7 +8,8 @@ import { icon } from '../icons.js';
 import { seg, group, toast } from '../ui.js';
 import { header } from './header.js';
 import { feedbackSheet } from '../sheets/feedback.js';
-import { checkUpdate, isNative, openApk } from '../updates.js';
+import { checkUpdate, isNative } from '../updates.js';
+import { updateSheet } from '../update-ui.js';
 import { applyTheme, applyLang } from '../theme.js';
 
 export function appView(view) {
@@ -28,8 +29,9 @@ export function appView(view) {
         h('p.credit', t('devBy')))));
   }
   async function upd() {
+    toast(t('updChecking'));
     const u = await checkUpdate(true);
-    if (u) openApk(); else toast(t('upToDate'));
+    if (u) updateSheet(); else toast(t('upToDate'));
   }
   async function share() {
     const text = t('shareText') + ' ' + SITE;
