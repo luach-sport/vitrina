@@ -2,9 +2,9 @@
 import QRCode from 'qrcode';
 import { h, clear } from '../core/dom.js';
 import { t, LANGS, getLang } from '../i18n/index.js';
-import { SITE, PAIR_MINUTES } from '../config/app.js';
+import { SITE, APP_URL, PAIR_MINUTES } from '../config/app.js';
 
-const qrUrl = (code) => SITE + '#connect=' + code;
+const qrUrl = (code) => APP_URL + '#connect=' + code;
 
 async function qr(code, size) {
   const c = h('canvas.qr');

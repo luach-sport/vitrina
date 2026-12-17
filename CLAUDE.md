@@ -30,8 +30,16 @@
 - `npm test` – לוגיקה (זמנים, שבת). `npm run test:rules` – כללי האבטחה מול האמולטור (רץ ב-GitHub Actions).
 - `tests/e2e/*.mjs` – זרימה מלאה בדפדפן במצב הדגמה (מסך + טלפון), עם צילומי מסך. מריצים `npx vite build && npx vite preview --port 4173`.
 
+## הכתובות (GitHub Pages, ענף gh-pages)
+- `/` אתר ההסבר (ערכת האתרים של Itzko מ-`luach-sport/itzko/kit`): החלקים ב-`site/parts/`, ההגדרות ב-`site/site.json`, הצבעים ב-`site/css/brand.css`, ותמונת 20 המסגרות ב-`site/static/img/`.
+- `/app/` אפליקציית הטלפון בדפדפן (אייפון). הברקוד שעל המסך מוביל ל-`/app/#connect=קוד`. קישורים ישנים לשורש עם `#connect=` או `#/` מועברים לשם (סקריפט קטן ב-`site/parts/hero.html`).
+- `/tv/` המסך בחנות. **הכתובת לא משתנה לעולם**: מחשבים בחנויות פותחים אותה בהדלקה.
+- `/vitrina-setup.cmd` קובץ ההפעלה האוטומטית, `/version.json` (המסך מתרענן כשה-build בו גבוה יותר).
+- צילומי המסך באתר: `scripts/site/scenes.mjs`, במצב הדגמה (`?demo`) ובלי אינטרנט. המוצרים מצוירים ב-`scripts/site/samples.js`. לבנייה מקומית: `npx vite build && CHROME=/usr/bin/google-chrome node <itzko>/kit/lib/build.mjs`.
+- Vitrina רשומה ב-`apps.json` של `luach-sport/itzko`, ולכן מופיעה באתר הראשי ובכל האתרים.
+
 ## בנייה ופרסום
-- כל push ל-main: בדיקות → אתר ל-gh-pages → APK חתום → Release.
+- כל push ל-main: `build.yml` (בדיקות → APK חתום → Release) ו-`site.yml` (אפליקציה, מסך ואתר ההסבר ל-gh-pages).
 - גרסה: `APP_VERSION` ב-`.github/workflows/build.yml`; "מה חדש" ב-`release-notes.txt`.
 - חתימה: `signing/release.jks` (alias `vitrina`) נוצר אוטומטית בבנייה החתומה הראשונה מתוך ה-Secret `VITRINA_KEY_PASS`, שהמשתמש בחר בעצמו. הסיסמה לא עוברת דרך Claude ולא נשמרת בקוד.
 - פניות: אותו Apps Script של שאר האפליקציות, `app: 'vitrina'`. קרדיט "Developed by Itzko" בהגדרות האפליקציה.

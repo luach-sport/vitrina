@@ -1,0 +1,96 @@
+name: אתר, אפליקציה לדפדפן ומסך
+
+# Everything on luach-sport.github.io/vitrina/ (GitHub Pages, gh-pages branch):
+#   /         the explanation site (shared Itzko kit, luach-sport/itzko/kit), with fresh screenshots of the real app
+#   /app/     the phone app in the browser (iPhone: Safari → "Add to Home Screen")
+#   /tv/      the shop screen (this address never changes: shop computers open it at start-up)
+#   /vitrina-setup.cmd  the Windows auto-start file
+# The screenshots are taken in demo mode (scripts/site/scenes.mjs), with no internet and drawn sample products.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'src/**'
+      - 'tv/**'
+      - 'public/**'
+      - 'index.html'
+      - 'scripts/site/**'
+      - 'release-notes.txt'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+
+      # The shop screen reloads itself when version.json shows a higher build (checked every hour).
+      # +100 keeps the numbers above the ones the screens got from the older workflow.
+      - name: Build the app and the screen
+        env:
+          VITE_APP_VERSION: '1.1'
+        run: |
+          echo "SITE_BUILD=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
+          VITE_BUILD=$((GITHUB_RUN_NUMBER + 100)) npm run build
+
+      - name: Get the Itzko site kit
+        uses: actions/checkout@v5
+        with:
+          repository: luach-sport/itzko
+          path: .kit
+
+      - name: Install the screenshot browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Build the explanation site (with screenshots)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # download counts from the releases
+        run: node .kit/kit/lib/build.mjs
+
+      - name: Add the shop screen and the setup file next to the site
+        run: |
+          # Everything the build made (tv/, assets/, icons, the setup file) except what the site already has.
+          cp -rn dist/. _site/
+          node -e "const f='_site/version.json',fs=require('fs');const v=JSON.parse(fs.readFileSync(f));v.build=Number(process.env.SITE_BUILD);fs.writeFileSync(f,JSON.stringify(v)+'\n')"
+          touch _site/.nojekyll
+          echo "${GITHUB_RUN_ID}" > _site/build.txt
+          ls _site _site/tv | head -40
+
+      - name: Publish to the gh-pages branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd _site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "אתר Vitrina: עדכון אוטומטי (${GITHUB_SHA::7})"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+
+      - name: Check the live site
+        continue-on-error: true
+        run: |
+          for i in $(seq 1 30); do
+            sleep 10
+            LIVE=$(curl -sf "https://luach-sport.github.io/vitrina/build.txt?t=$(date +%s)" || true)
+            [ "$LIVE" = "${GITHUB_RUN_ID}" ] && break
+          done
+          B=https://luach-sport.github.io/vitrina
+          code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
+          echo "::notice title=live::updated=$([ "$LIVE" = "${GITHUB_RUN_ID}" ] && echo yes || echo no) guide=$(code $B/) app=$(code $B/app/) tv=$(code $B/tv/) setup=$(code $B/vitrina-setup.cmd) shot=$(code $B/shots/content.jpg) version=$(curl -s $B/version.json)"

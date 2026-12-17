@@ -1,5 +1,5 @@
 // Editing one item: preview, name, text on screen, time, frame, when to show, show/hide, delete.
-import { h, debounce, isTyping } from '../../core/dom.js';
+import { h, debounce, isTyping, put } from '../../core/dom.js';
 import { t, nameOf } from '../../i18n/index.js';
 import { frameById } from '../../frames/frames.js';
 import { S } from '../state.js';
@@ -36,7 +36,7 @@ export function itemSheet(ctx, iid) {
     const time = (k) => h('input', { type: 'time', value: sched[k] || '', onchange: (e) => upd({ ['sched.' + k]: e.target.value || null }) });
     const date = (k) => h('input', { type: 'date', value: sched[k] || '', onchange: (e) => upd({ ['sched.' + k]: e.target.value || null }) });
 
-    body.append(
+    put(body,
       pv,
       h('button.btn.full', { onclick: () => framesSheet(ctx, { ids: [iid] }) }, icon('frame'), t('frame') + ': ' + nameOf(frameById(it.frame))),
       row(t('showOnScreen'), toggle(it.on !== false, (v) => upd({ on: v })), 'eye'),

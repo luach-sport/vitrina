@@ -1,6 +1,6 @@
 // The content list: drag to reorder, tap to edit, select many for frame / time / show / hide / delete.
 import Sortable from 'sortablejs';
-import { h, clear } from '../../core/dom.js';
+import { h, clear, put } from '../../core/dom.js';
 import { t, nameOf } from '../../i18n/index.js';
 import { frameById } from '../../frames/frames.js';
 import { hasSchedule } from '../../core/time.js';
@@ -24,7 +24,7 @@ export function contentPanel(body, ctx) {
   const sorted = () => [...ctx.items].sort(byOrder);
 
   function drawTop() {
-    clear(top).append(
+    put(clear(top),
       h('button.btn.primary', { onclick: add, disabled: uploading }, icon('plus'), t('addFromPhone')),
       ctx.items.length ? h('button.btn' + (selecting ? '.on' : ''), { onclick: toggleSelect }, icon(selecting ? 'check' : 'select'), selecting ? t('done') : t('select')) : null);
   }

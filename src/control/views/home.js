@@ -8,6 +8,9 @@ import { icon } from '../icons.js';
 import { header } from './header.js';
 import { updateBanner } from '../updates.js';
 import { isDemo } from '../../backend/index.js';
+import { isFirebaseConfigured } from '../../config/firebase-config.js';
+import { load } from '../../core/store.js';
+import { langButtons } from '../sheets/lang.js';
 
 export function homeView(view) {
   const draw = () => {
@@ -15,7 +18,9 @@ export function homeView(view) {
     view.append(header(t('myScreens'), { home: true }));
     const main = h('main.page');
     view.appendChild(main);
-    if (isDemo()) main.appendChild(h('div.note.demo', icon('info', 18), h('span', t('cloudMissing')), h('a.btn.small', { href: './tv/', target: '_blank' }, t('openDemoScreen'))));
+    if (isDemo() && !isFirebaseConfigured) main.appendChild(h('div.note.demo', icon('info', 18), h('span', t('cloudMissing')), h('a.btn.small', { href: './tv/', target: '_blank' }, t('openDemoScreen'))));
+    // First time: let the person pick the language right away (later it's the globe button at the top).
+    if (!load('appLang', null)) main.appendChild(h('div.lang-first', h('b', 'שפה · Language · Idioma'), langButtons()));
     const upd = updateBanner();
     if (upd) main.appendChild(upd);
     if (!S.screensReady) { main.appendChild(h('div.loading')); return; }

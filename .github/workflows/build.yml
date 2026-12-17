@@ -1,4 +1,4 @@
-name: בדיקות, אתר ו-APK
+name: בדיקות ו-APK
 
 on:
   push:
@@ -11,14 +11,13 @@ on:
 
 permissions:
   contents: write
-  pages: write
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  APP_VERSION: '1.0'
+  APP_VERSION: '1.1'
 
 jobs:
   # 1) Tests: logic + security rules against the Firebase emulator
@@ -40,41 +39,6 @@ jobs:
           key: firebase-emulators-${{ hashFiles('package-lock.json') }}
       - name: Security rules tests (Firebase emulator)
         run: npm run test:rules
-
-  # 2) Website: the phone web app + the shop screen (luach-sport.github.io/vitrina/ and /tv/)
-  site:
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund
-      - name: Build
-        env:
-          VITE_APP_VERSION: ${{ env.APP_VERSION }}
-          VITE_BUILD: ${{ github.run_number }}
-        run: |
-          npm run build
-          echo "{\"version\":\"${APP_VERSION}\",\"build\":${GITHUB_RUN_NUMBER}}" > dist/version.json
-          touch dist/.nojekyll
-      - name: Publish to the gh-pages branch
-        run: |
-          cd dist
-          git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "אתר: גרסה ${APP_VERSION} (בנייה ${GITHUB_RUN_NUMBER})"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
-      - name: Turn on GitHub Pages (first time only)
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api "repos/${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1 && { echo "Pages already on"; exit 0; }
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages" -f "source[branch]=gh-pages" -f "source[path]=/" && echo "Pages turned on"
 
   # 3) Android app: web app → Android project → signed APK → Release
   apk:

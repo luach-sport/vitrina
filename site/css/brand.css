@@ -1,0 +1,49 @@
+/* Vitrina's colours and font on top of the shared Itzko kit (the same as the app: dark blue and gold). */
+@font-face {
+  font-family: 'Rubik';
+  src: url('../fonts/Rubik-var.ttf') format('truetype');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --primary: #2F3BA8;
+  --primary-text: #27318F;
+  --primary-soft: #E7E9FB;
+  --on-primary: #FFFFFF;
+  --hero: #151A3D;
+  --hero-ink: #FFFFFF;
+  --hero-muted: #D9DCF5;
+  --hero-btn-ink: #151A3D;
+  --maker-accent: #B98500;
+  --credit-accent: #FFCC1F;
+  --credit-mono: #151A3D;
+  --credit-mono-ink: #FFCC1F;
+  --credit-glow: rgba(255, 204, 31, 0.25);
+  --shadow: 0 18px 40px -18px rgba(21, 26, 61, 0.5);
+  --font: 'Rubik', 'Segoe UI', 'Arial Hebrew', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --primary: #8E9BFF; --primary-text: #AEB8FF; --primary-soft: #23285A; --on-primary: #0B0E24; --hero: #10142F; --hero-muted: #D9DCF5; --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7); }
+}
+:root[data-theme="dark"] { --primary: #8E9BFF; --primary-text: #AEB8FF; --primary-soft: #23285A; --on-primary: #0B0E24; --hero: #10142F; --hero-muted: #D9DCF5; --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7); }
+.hero { background: linear-gradient(135deg, #0E1230 0%, #151A3D 45%, #2F3BA8 100%); }
+.hero .slogan { color: #FFCC1F; }
+
+/* The shop screen in the pictures: a monitor with a stand */
+.tv { box-sizing: border-box; margin: 0; width: 100%; max-width: 620px; background: #0d0d10; border-radius: 16px; padding: 10px; box-shadow: var(--shadow); }
+.tv img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 7px; background: #000; }
+.tv::after { content: ''; display: block; width: 26%; height: 12px; margin: 10px auto -2px; background: #2a2a30; border-radius: 0 0 10px 10px; }
+.tv figcaption { color: #c9cbe0; font-size: 13px; text-align: center; padding: 8px 4px 0; }
+.tvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.chapter.wide { grid-template-columns: minmax(0, 1fr); }
+.chapter.wide .phones { justify-content: flex-start; flex-wrap: wrap; }
+.frames-all { margin: 0; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+.frames-all img { display: block; width: 100%; height: auto; }
+.steps3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.steps3 li { list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px; }
+.steps3 { padding: 0; margin: 0; }
+.steps3 b { display: block; font-size: 18px; margin-bottom: 6px; }
+.steps3 .n { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #FFCC1F; color: #151A3D; font-weight: 800; align-items: center; justify-content: center; margin-bottom: 8px; }
+.url-box { direction: ltr; display: inline-block; font-weight: 700; background: var(--primary-soft); color: var(--primary-text); border-radius: 10px; padding: 4px 12px; word-break: break-all; }
+@media (max-width: 700px) { .tv { padding: 6px; border-radius: 12px; } }

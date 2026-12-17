@@ -15,7 +15,8 @@ export function h(tag, attrs, ...kids) {
     else if (k === 'class') el.className += (el.className ? ' ' : '') + v;
     else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
     else if (k === 'html') el.innerHTML = v;
-    else if (k in el && typeof v !== 'string') el[k] = v;
+    // value must be set as a property: a <textarea> ignores a value attribute (it would look empty)
+    else if (k === 'value' || (k in el && typeof v !== 'string')) el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
   append(el, kids);
@@ -31,6 +32,9 @@ function append(el, kids) {
 }
 
 export const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
+
+// Like el.append(...), but skips empty children (null / false), which el.append would print as text.
+export const put = (el, ...kids) => { el.append(...kids.flat().filter((k) => k != null && k !== false)); return el; };
 export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 // Is the user typing inside `root` right now? (then we don't redraw under their fingers)

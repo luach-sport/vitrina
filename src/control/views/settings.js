@@ -79,6 +79,10 @@ export function settingsPanel(body, ctx) {
     );
   }
 
+  // Each section gets an id (#g-banner and so on), so the guide and the site can point to it.
+  const IDS = ['g-screen', 'g-play', 'g-banner', 'g-closed', 'g-night', 'g-off', 'g-phones'];
+  const label = () => [...body.querySelectorAll(':scope > .group')].forEach((g, i) => { if (IDS[i]) g.id = IDS[i]; });
+
   let waitingCode = false;
   function showCode() {
     const box = body.querySelector('#code-box');
@@ -98,11 +102,11 @@ export function settingsPanel(body, ctx) {
     try { await S.api.wipeScreen(sid); await S.api.deleteScreen(sid); go('', true); } catch (e) { toast(t('errGeneric')); }
   }
 
-  draw();
+  draw(); label();
   return {
     screenChanged() {
       const key = JSON.stringify(ctx.settings);
-      if (key !== lastKey && !isTyping(body)) { lastKey = key; draw(); }
+      if (key !== lastKey && !isTyping(body)) { lastKey = key; draw(); label(); }
       showCode();
     }
   };

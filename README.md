@@ -2,7 +2,8 @@
 
 **מסך הפרסומות של החנות, בשליטה מהטלפון.** מחשב ישן + מסך = ויטרינה דיגיטלית: תמונות וסרטונים של דגמים ומבצעים בלולאה, וכל שינוי מהטלפון מגיע למסך תוך שנייה.
 
-- 📱 **אפליקציה לטלפון:** [vitrina.apk](../../releases/latest/download/vitrina.apk) · או בדפדפן: https://luach-sport.github.io/vitrina/
+- 📖 **אתר ההסבר:** https://luach-sport.github.io/vitrina/
+- 📱 **אפליקציה לטלפון:** [vitrina.apk](../../releases/latest/download/vitrina.apk) · או בדפדפן (גם אייפון): https://luach-sport.github.io/vitrina/app/
 - 🖥️ **המסך בחנות:** פותחים במחשב https://luach-sport.github.io/vitrina/tv/ (או מורידים את [קובץ ההפעלה האוטומטית](https://luach-sport.github.io/vitrina/vitrina-setup.cmd))
 
 ## מה אפשר לעשות
